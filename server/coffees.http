@@ -1,0 +1,33 @@
+
+### GET: ตรวจสอบ API
+GET http://localhost:8081/api/hello
+
+### GET: แสดงรายการกาแฟทั้งหมด
+GET http://localhost:8081/api/coffees
+
+### GET: ค้นหากาแฟตาม ID
+GET http://localhost:8081/api/coffees/1
+
+### GET: ค้นหากาแฟที่ไม่มีอยู่ (404)
+GET http://localhost:8081/api/coffees/999
+
+### POST: เพิ่มเมนูกาแฟ
+POST http://localhost:8081/api/coffees
+Content-Type: application/json
+
+{
+  "name": "Mocha",
+  "price": 70,
+  "description": "กาแฟมอคค่า"
+}
+
+### PATCH: แก้ไขเมนูกาแฟ
+PATCH http://localhost:8081/api/coffees/1
+Content-Type: application/json
+
+{
+  "price": 80
+}
+
+### DELETE: ลบเมนูกาแฟ
+DELETE http://localhost:8081/api/coffees/1
