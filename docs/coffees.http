@@ -1,0 +1,48 @@
+@baseUrl = http://localhost:8081
+
+### Check that the API server is running (200)
+GET {{baseUrl}}/
+
+### List all coffees (200)
+GET {{baseUrl}}/api/coffees
+
+### Get one coffee (200)
+GET {{baseUrl}}/api/coffees/1
+
+### Get a missing coffee (404)
+GET {{baseUrl}}/api/coffees/999
+
+### Create a coffee (201)
+POST {{baseUrl}}/api/coffees
+Content-Type: application/json
+
+{
+  "name": "Matcha Latte",
+  "price": 85,
+  "type": "iced",
+  "description": "Green tea with milk",
+  "available": true
+}
+
+### Create a coffee with incomplete data (400)
+POST {{baseUrl}}/api/coffees
+Content-Type: application/json
+
+{
+  "name": "Missing details"
+}
+
+### Update a coffee (200)
+PATCH {{baseUrl}}/api/coffees/1
+Content-Type: application/json
+
+{
+  "price": 55,
+  "available": false
+}
+
+### Delete a coffee (204)
+DELETE {{baseUrl}}/api/coffees/3
+
+### Delete a missing coffee (404)
+DELETE {{baseUrl}}/api/coffees/999

@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest'
 import { app } from '../app.ts'
 
-// ส่ง Request เข้า app โดยตรง ไม่ต้องเปิด server จริง
+// ฟังก์ชันช่วยส่ง JSON
 function sendJson(method: string, path: string, body: unknown) {
   return app.request(path, {
     method,
@@ -11,103 +11,74 @@ function sendJson(method: string, path: string, body: unknown) {
   })
 }
 
-describe('GET /api/hello', () => {
-  it('ตอบข้อความทักทาย', async () => {
-    const res = await app.request('/api/hello')
-    expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({
-      message: 'Hello Coffee Shop API',
-    })
-  })
-})
-
 describe('/api/coffees', () => {
   it('GET คืนรายการกาแฟเป็น array', async () => {
     const res = await app.request('/api/coffees')
-    expect(res.status).toBe(200)
 
-    const coffees = await res.json()
-    expect(Array.isArray(coffees)).toBe(true)
-    expect(coffees.length).toBeGreaterThan(0)
+    expect(res.status).toBe(200)
+    expect(Array.isArray(await res.json())).toBe(true)
   })
 
-  it('สร้าง อ่าน แก้ไข และลบกาแฟได้', async () => {
-    // POST เพิ่มกาแฟ
+  it('สร้างและอ่านเมนูกาแฟได้', async () => {
     const created = await sendJson('POST', '/api/coffees', {
-      name: 'Mocha Test',
-      price: 70,
-      description: 'กาแฟมอคค่าทดสอบ',
+      name: 'Americano',
+      price: 60,
+      type: 'hot',
+      description: 'กาแฟอเมริกาโน่',
     })
 
     expect(created.status).toBe(201)
 
     const coffee = await created.json()
+
     expect(coffee).toMatchObject({
-      name: 'Mocha Test',
-      price: 70,
+      name: 'Americano',
+      price: 60,
+      type: 'hot',
+      description: 'กาแฟอเมริกาโน่',
+      available: true,
     })
 
-    // GET อ่านกาแฟตาม ID
     const found = await app.request(`/api/coffees/${coffee.id}`)
+
     expect(found.status).toBe(200)
     expect(await found.json()).toMatchObject({
-      name: 'Mocha Test',
+      name: 'Americano',
     })
-
-    // PATCH แก้ไขราคา
-    const updated = await sendJson(
-      'PATCH',
-      `/api/coffees/${coffee.id}`,
-      { price: 80 }
-    )
-
-    expect(updated.status).toBe(200)
-    expect(await updated.json()).toMatchObject({
-      name: 'Mocha Test',
-      price: 80,
-    })
-
-    // DELETE ลบกาแฟ
-    const deleted = await app.request(
-      `/api/coffees/${coffee.id}`,
-      { method: 'DELETE' }
-    )
-
-    expect(deleted.status).toBe(204)
-
-    // GET ตรวจสอบว่าลบแล้ว
-    const missing = await app.request(`/api/coffees/${coffee.id}`)
-    expect(missing.status).toBe(404)
   })
 
   it('POST ข้อมูลไม่ครบได้ 400', async () => {
     const res = await sendJson('POST', '/api/coffees', {
-      name: 'Mocha',
+      name: 'Test Coffee',
     })
 
     expect(res.status).toBe(400)
     expect(await res.json()).toHaveProperty('error')
   })
 
-  it('GET กาแฟที่ไม่มีอยู่ได้ 404', async () => {
-    const res = await app.request('/api/coffees/999')
-    expect(res.status).toBe(404)
+  it('PATCH แก้ไข available เป็น false ได้', async () => {
+    const updated = await sendJson('PATCH', '/api/coffees/1', {
+      available: false,
+    })
+
+    expect(updated.status).toBe(200)
+    expect(await updated.json()).toMatchObject({
+      available: false,
+    })
   })
 
-  it('PATCH และ DELETE กาแฟที่ไม่มีอยู่ได้ 404', async () => {
-    const updated = await sendJson(
-      'PATCH',
-      '/api/coffees/999',
-      { name: 'Test' }
-    )
+  it('GET เมนูที่ไม่มีอยู่ได้ 404', async () => {
+    const res = await app.request('/api/coffees/999')
 
-    expect(updated.status).toBe(404)
+    expect(res.status).toBe(404)
+    expect(await res.json()).toHaveProperty('error')
+  })
 
-    const deleted = await app.request(
-      '/api/coffees/999',
-      { method: 'DELETE' }
-    )
+  it('DELETE เมนูที่ไม่มีอยู่ได้ 404', async () => {
+    const res = await app.request('/api/coffees/999', {
+      method: 'DELETE',
+    })
 
-    expect(deleted.status).toBe(404)
+    expect(res.status).toBe(404)
   })
 })

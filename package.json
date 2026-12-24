@@ -1,16 +1,16 @@
 {
-  "name": "ssp-2569",
+  "name": "coffee-shop",
+  "version": "1.0.0",
+  "description": "Coffee Shop TypeScript project",
   "private": true,
-  "description": "โค้ดตัวอย่างประกอบหนังสือ Server Side Programming (273372) ฉบับ 2569",
-  "workspaces": ["shared", "server"],
+  "type": "module",
   "scripts": {
-    "dev:server": "npm run dev -w @ssp/server",
-    "dev:client": "npm run dev -w @ssp/client",
-    "typecheck": "npm run typecheck -w @ssp/shared -w @ssp/server -w @ssp/examples && npm run type-check -w @ssp/client",
-    "build": "npm run build -w @ssp/client",
-    "test": "npm run test -w @ssp/server -w @ssp/client"
+    "typecheck": "tsc --noEmit",
+    "start": "tsx src/app.ts"
   },
-  "engines": {
-    "node": "^24.15.0 || >=26.0.0"
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
   }
 }

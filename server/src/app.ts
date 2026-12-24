@@ -1,134 +1,110 @@
-
 import { Hono } from 'hono'
 
-// รูปแบบข้อมูลกาแฟ
-interface Coffee {
+export type CoffeeType = 'hot' | 'iced' | 'frappe'
+
+export interface Coffee {
   id: number
   name: string
   price: number
+  type: CoffeeType
   description: string
+  available: boolean
 }
 
-// ข้อมูลกาแฟเริ่มต้น
 const coffees: Coffee[] = [
-  { id: 1, name: 'Americano', price: 50, description: 'กาแฟอเมริกาโน่' },
-  { id: 2, name: 'Latte', price: 60, description: 'กาแฟลาเต้' },
-  { id: 3, name: 'Cappuccino', price: 65, description: 'กาแฟคาปูชิโน่' },
+  {
+    id: 1,
+    name: 'Espresso',
+    price: 50,
+    type: 'hot',
+    description: 'Rich, concentrated coffee',
+    available: true,
+  },
+  {
+    id: 2,
+    name: 'Iced Latte',
+    price: 65,
+    type: 'iced',
+    description: 'Espresso with chilled milk',
+    available: true,
+  },
+  {
+    id: 3,
+    name: 'Mocha Frappe',
+    price: 75,
+    type: 'frappe',
+    description: 'Blended coffee with chocolate',
+    available: true,
+  },
 ]
 
 let nextId = 4
 
-// สร้าง API ด้วย Hono
 export const app = new Hono()
-
-  // ทดสอบ Server
-  .get('/api/hello', (c) => {
-    return c.json({ message: 'Hello Coffee Shop API' })
-  })
-
-  // อ่านรายการกาแฟทั้งหมด
-  .get('/api/coffees', (c) => {
-    return c.json(coffees)
-  })
-
-  // อ่านข้อมูลกาแฟตาม ID
+  .get('/', (c) => c.json({ message: 'Coffee Shop API is running' }))
+  .get('/api/coffees', (c) => c.json(coffees))
   .get('/api/coffees/:id', (c) => {
     const id = Number(c.req.param('id'))
     const coffee = coffees.find((item) => item.id === id)
 
     if (!coffee) {
-      return c.json({ error: 'ไม่พบเมนูกาแฟ' }, 404)
+      return c.json({ error: 'Coffee not found' }, 404)
     }
 
     return c.json(coffee)
   })
-
-  // เพิ่มเมนูกาแฟใหม่
   .post('/api/coffees', async (c) => {
     const body = await c.req.json<Partial<Coffee>>()
 
     if (
       typeof body.name !== 'string' ||
-      !body.name.trim() ||
+      body.name.trim() === '' ||
       typeof body.price !== 'number' ||
-      !Number.isFinite(body.price) ||
-      body.price <= 0 ||
-      typeof body.description !== 'string' ||
-      !body.description.trim()
+      !['hot', 'iced', 'frappe'].includes(body.type ?? '')
     ) {
-      return c.json(
-        { error: 'กรุณาส่ง name, price และ description ให้ถูกต้อง' },
-        400
-      )
+      return c.json({ error: 'name, numeric price, and valid type are required' }, 400)
     }
 
-    const coffee: Coffee = {
+    const newCoffee: Coffee = {
       id: nextId++,
-      name: body.name.trim(),
+      name: body.name,
       price: body.price,
-      description: body.description.trim(),
+      type: body.type as CoffeeType,
+      description: body.description ?? '',
+      available: body.available ?? true,
     }
 
-    coffees.push(coffee)
-
-    return c.json(coffee, 201)
+    coffees.push(newCoffee)
+    return c.json(newCoffee, 201)
   })
-
-  // แก้ไขข้อมูลกาแฟ
   .patch('/api/coffees/:id', async (c) => {
     const id = Number(c.req.param('id'))
     const coffee = coffees.find((item) => item.id === id)
 
     if (!coffee) {
-      return c.json({ error: 'ไม่พบเมนูกาแฟ' }, 404)
+      return c.json({ error: 'Coffee not found' }, 404)
     }
 
     const body = await c.req.json<Partial<Coffee>>()
 
-    if (body.name !== undefined) {
-      if (typeof body.name !== 'string' || !body.name.trim()) {
-        return c.json({ error: 'name ไม่ถูกต้อง' }, 400)
-      }
-      coffee.name = body.name.trim()
-    }
-
-    if (body.price !== undefined) {
-      if (
-        typeof body.price !== 'number' ||
-        !Number.isFinite(body.price) ||
-        body.price <= 0
-      ) {
-        return c.json({ error: 'price ไม่ถูกต้อง' }, 400)
-      }
-      coffee.price = body.price
-    }
-
-    if (body.description !== undefined) {
-      if (
-        typeof body.description !== 'string' ||
-        !body.description.trim()
-      ) {
-        return c.json({ error: 'description ไม่ถูกต้อง' }, 400)
-      }
-      coffee.description = body.description.trim()
-    }
+    if (body.name !== undefined) coffee.name = body.name
+    if (body.price !== undefined) coffee.price = body.price
+    if (body.type !== undefined) coffee.type = body.type
+    if (body.description !== undefined) coffee.description = body.description
+    if (body.available !== undefined) coffee.available = body.available
 
     return c.json(coffee)
   })
-
-  // ลบเมนูกาแฟ
   .delete('/api/coffees/:id', (c) => {
     const id = Number(c.req.param('id'))
     const index = coffees.findIndex((item) => item.id === id)
 
     if (index === -1) {
-      return c.json({ error: 'ไม่พบเมนูกาแฟ' }, 404)
+      return c.json({ error: 'Coffee not found' }, 404)
     }
 
     coffees.splice(index, 1)
-
     return c.body(null, 204)
   })
 
-// ใช้สำหรับ Hono RPC และการทดสอบ
 export type AppType = typeof app
